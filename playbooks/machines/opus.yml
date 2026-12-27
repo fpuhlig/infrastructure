@@ -27,6 +27,10 @@
       become: true
       vars: { docker_users: [suhlig] }
       tags: [docker]
+    # After geerlingguy.docker so the docker group exists for fpuhlig.
+    - role: suhlig.foundation.admin_user
+      become: true
+      tags: [admin, user, ssh]
     - role: docker_after_tailscale
       become: true
       tags: [docker, tailscale, systemd, docker_order]

@@ -286,6 +286,15 @@ On 2026-12-20 the CI identity was separated from the human admin account: `tag:c
 - Verify with `ssh -o User=aishe neon` (Tailscale SSH admits the `suhlig@github` identity as OS user `aishe`) and `ansible neon -m ping` from both infrastructure repos.
 - Retiring `suhlig` on `neon` is deferred; ai-inbox entry id 21 (source key `nowak-reisen:infrastructure:suhlig-break-glass-review`) is due 2027-02-25.
 
+## `fpuhlig` admin account on `opus` (2026-12-27)
+
+`opus` gets a second interactive admin account, `fpuhlig` (Felix Paul Uhlig), alongside `suhlig`. `ansible_user` for `opus` stays `suhlig`, and no other host gets the account. `fpuhlig` is already a Tailscale admin in the `uhlig-it` tailnet, so the existing admin-to-`tag:server` SSH rule admits him as `autogroup:nonroot` and the policy needs no change.
+
+- `uhlig-it/infrastructure` provisions the account with the shared `suhlig.foundation.admin_user` role in `playbooks/machines/opus.yml`, placed after `geerlingguy.docker` so the `docker` group exists when the user is created. The account has GECOS `Felix Paul Uhlig`, `/usr/bin/zsh`, groups `sudo` and `docker`, a locked password (`password_lock: true`), passwordless sudo via `/etc/sudoers.d/fpuhlig` (mode 0440, validated with `visudo -cf`), and his public GitHub keys from `https://github.com/fpuhlig.keys` in `/home/fpuhlig/.ssh/authorized_keys`. It gets no `suhlig/dotfiles` bootstrap.
+- He can log in with Tailscale SSH as `fpuhlig` under his Tailscale admin identity, or with key-based SSH using his GitHub key, then run `sudo -n true`. If he prefers password SSH, he can set a password on the host later.
+- The shared role replaces `nowak-reisen/infrastructure`'s local `admin_user` role; `neon`'s `aishe` account keeps the same behavior through `suhlig.foundation.admin_user`.
+- Verify with `ssh -o User=fpuhlig opus 'id && sudo -n true'` from `fpuhlig`'s identity, and from `suhlig`'s identity inspect `getent passwd fpuhlig`, `passwd -S fpuhlig`, `id fpuhlig`, `sudo -l -U fpuhlig`, and `/etc/sudoers.d/fpuhlig`.
+
 ## Follow-ups
 
 These are not part of the accepted decision; they are open items from the decision record and belong to later changes.
@@ -304,6 +313,10 @@ Completed 2026-12-20:
 Completed 2026-12-25:
 
 - [x] Provisioned `aishe` on `neon` as a plain zsh admin account, switched `neon`'s `ansible_user` to it in both infrastructure repos, and allowed `aishe` in the admin-to-`tag:server` SSH rule and `sshTests` while keeping `suhlig` as break-glass.
+
+Completed 2026-12-27:
+
+- [x] Added the shared `suhlig.foundation.admin_user` role, provisioned `fpuhlig` on `opus` (zsh, `sudo` and `docker`, locked password, passwordless sudo, GitHub SSH keys), and migrated `neon`/`aishe` to the shared role. Tailscale policy and `ansible_user` stayed unchanged.
 
 Remaining:
 

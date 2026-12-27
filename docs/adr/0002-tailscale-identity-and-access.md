@@ -1,6 +1,6 @@
 # ADR 0002: Tailscale identity, tags, and CI access
 
-Status: Accepted, 2026-12-05. The rollout procedure lives in [`docs/tailscale-identity-migration.md`](../tailscale-identity-migration.md). Amendment (2026-12-20): the ephemeral deploy tag was renamed `tag:ci` → `tag:deployer`, and CI now logs in as the dedicated `ci-deploy` OS user instead of `suhlig`; see §7. Amendment (2026-12-25): `aishe` is the SSH admin user for all nowak- and speisehof-related work, and `neon`'s interactive and Ansible admin account is now `aishe`, with `suhlig` remaining on `neon` as break-glass. The admin-to-`tag:server` `ssh` rule keeps `autogroup:nonroot` for `suhlig` and lists `aishe` explicitly, and `sshTests` assert both logins. `neon` stays in the `uhlig-it` tailnet for now, so the workstation identity is still `suhlig@github`; the long-term target is a tailnet owned by `aishe`; see §7.
+Status: Accepted, 2026-12-05. The rollout procedure lives in [`docs/tailscale-identity-migration.md`](../tailscale-identity-migration.md). Amendment (2026-12-20): the ephemeral deploy tag was renamed `tag:ci` → `tag:deployer`, and CI now logs in as the dedicated `ci-deploy` OS user instead of `suhlig`; see §7. Amendment (2026-12-25): `aishe` is the SSH admin user for all nowak- and speisehof-related work, and `neon`'s interactive and Ansible admin account is now `aishe`, with `suhlig` remaining on `neon` as break-glass. The admin-to-`tag:server` `ssh` rule keeps `autogroup:nonroot` for `suhlig` and lists `aishe` explicitly, and `sshTests` assert both logins. `neon` stays in the `uhlig-it` tailnet for now, so the workstation identity is still `suhlig@github`; the long-term target is a tailnet owned by `aishe`; see §7. Amendment (2026-12-27): `fpuhlig` (Felix Paul Uhlig) is a second interactive admin OS account on `opus`, provisioned by the shared `suhlig.foundation.admin_user` role from his GitHub SSH keys with passwordless sudo and the `sudo`/`docker` groups; `opus` keeps `ansible_user: suhlig` and the existing admin-to-`tag:server` rule admits him as `autogroup:nonroot` without a policy change.
 
 ## 1. Context
 
@@ -146,6 +146,10 @@ Completed 2026-12-20:
 Completed 2026-12-25:
 
 - [x] **`aishe` on `neon`:** provisioned a plain zsh admin account `aishe` (passwordless sudo, Aishe's key) and switched `neon`'s `ansible_user` to it in both infrastructure repos. The admin `ssh` rule lists `aishe` alongside `autogroup:nonroot`, and `sshTests` accept `suhlig` and `aishe` from `suhlig@github` and deny `aishe` to `tag:deployer`. `suhlig` remains as break-glass; retiring it is tracked for 2027-02-25. `aishe` is the SSH admin user for all nowak- and speisehof-related work, starting with `neon` and the services and sites it hosts; the rest of the `uhlig-it` fleet stays on `suhlig`.
+
+Completed 2026-12-27:
+
+- [x] **`fpuhlig` on `opus`:** added the shared `suhlig.foundation.admin_user` role, provisioned `fpuhlig` on `opus` (zsh, `sudo` and `docker`, locked password, passwordless sudo, GitHub SSH keys), and migrated `neon`'s `aishe` account to the same role. No Tailscale policy or `ansible_user` change.
 
 Remaining:
 
