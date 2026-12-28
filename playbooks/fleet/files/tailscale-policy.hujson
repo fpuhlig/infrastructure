@@ -76,6 +76,16 @@
 			"users":  ["autogroup:nonroot", "aishe"]
 		},
 
+		// opus is also shared into the tailnet of fpuhlig@github. A login that
+		// arrives through a share is not an autogroup:admin, so it is named here.
+		// It may log in only as the OS account fpuhlig.
+		{
+			"action": "accept",
+			"src":    ["fpuhlig@github"],
+			"dst":    ["tag:server"],
+			"users":  ["fpuhlig"]
+		},
+
 		// Server-to-server access: root for break-glass, ci-deploy for the
 		// Concourse worker running on a tag:server host.
 		{
