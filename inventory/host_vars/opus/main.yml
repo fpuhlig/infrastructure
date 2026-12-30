@@ -9,8 +9,9 @@ admin_user_comment: Felix Paul Uhlig
 admin_user_github_user: fpuhlig
 admin_user_groups: [sudo, docker]
 
-# Tailscale identity and roles.
-tailscale_tags: [tag:server, tag:subnet-router, tag:exit-node]
+# Tailscale identity and roles. tag:shared-felix scopes Felix's Tailscale SSH
+# login to fpuhlig on this host (see the tailnet policy).
+tailscale_tags: [tag:server, tag:subnet-router, tag:exit-node, tag:shared-felix]
 tailscale_run_ssh: true
 tailscale_routes: [192.168.10.0/24]
 # Keep the exit node enabled when the tags change: the routes API enables the

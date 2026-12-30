@@ -10,6 +10,7 @@
 //   tag:subnet-router  advertises a subnet route
 //   tag:exit-node      advertises itself as an exit node
 //   tag:deployer       ephemeral CI deploy runner (source-only; never a dst)
+//   tag:shared-felix   admin SSH scope for fpuhlig on opus
 //
 // Reachability is a rule property: src selects who, dst selects where. A host
 // is not "reachable by CI" because it carries a tag; it is reachable because a
@@ -21,7 +22,8 @@
 		"tag:appliance":     ["autogroup:admin"],
 		"tag:subnet-router": ["autogroup:admin"],
 		"tag:exit-node":     ["autogroup:admin"],
-		"tag:deployer":      ["autogroup:admin"]
+		"tag:deployer":      ["autogroup:admin"],
+		"tag:shared-felix":  ["autogroup:admin"]
 	},
 
 	"autoApprovers": {
@@ -65,15 +67,25 @@
 			"users":  ["autogroup:nonroot", "root"]
 		},
 
-		// Admins to general-purpose servers. autogroup:nonroot covers suhlig
-		// (the OS account matching the suhlig@github login); aishe is
-		// explicit because neon's admin account differs from the Tailscale
-		// identity. root is no longer admitted through Tailscale SSH.
+		// Fleet admin SSH. Users are explicit: autogroup:nonroot admits any
+		// non-root OS account on the host, not just the account matching the
+		// login. root is not admitted. aishe is explicit because neon's admin
+		// account differs from the Tailscale identity.
 		{
 			"action": "accept",
-			"src":    ["autogroup:admin"],
+			"src":    ["suhlig@github"],
 			"dst":    ["tag:server"],
-			"users":  ["autogroup:nonroot", "aishe"]
+			"users":  ["suhlig", "aishe"]
+		},
+
+		// Felix is scoped to opus (tag:shared-felix): the fpuhlig@github
+		// login, including from a shared device, may log in only as the OS
+		// account fpuhlig.
+		{
+			"action": "accept",
+			"src":    ["fpuhlig@github"],
+			"dst":    ["tag:shared-felix"],
+			"users":  ["fpuhlig"]
 		},
 
 		// Server-to-server access: root for break-glass, ci-deploy for the
@@ -97,7 +109,7 @@
 		// today. suhlig is the admin login; pi is no longer admitted.
 		{
 			"action": "accept",
-			"src":    ["autogroup:admin"],
+			"src":    ["suhlig@github"],
 			"dst":    ["tag:appliance"],
 			"users":  ["suhlig"]
 		},
@@ -116,18 +128,53 @@
 		}
 	],
 
-	// SSH assertions checked by Tailscale on every policy update. The admin
-	// identity is the concrete suhlig@github login, which may log in as
-	// suhlig (break-glass on neon) or aishe (neon's admin account);
-	// tag:deployer is the ephemeral deploy runner, which logs in as
-	// ci-deploy.
+	// SSH assertions checked by Tailscale on every policy update. The fleet
+	// admin identity is suhlig@github, which may log in only as suhlig or
+	// aishe; fpuhlig@github may log in only as fpuhlig on tag:shared-felix
+	// (opus) and gets nothing on other servers or appliances; tag:deployer is
+	// the ephemeral deploy runner, which logs in as ci-deploy.
 	"sshTests": [
 		{
 			"src":    "suhlig@github",
 			"dst":    ["tag:server"],
 			"accept": ["suhlig", "aishe"],
 			"check":  [],
-			"deny":   ["root"]
+			"deny":   ["fpuhlig", "root"]
+		},
+		{
+			"src":    "fpuhlig@github",
+			"dst":    ["tag:shared-felix"],
+			"accept": ["fpuhlig"],
+			"check":  [],
+			"deny":   ["root", "suhlig", "aishe"]
+		},
+		{
+			"src":    "fpuhlig@github",
+			"dst":    ["tag:server"],
+			"accept": [],
+			"check":  [],
+			"deny":   ["fpuhlig", "suhlig", "aishe", "root"]
+		},
+		{
+			"src":    "fpuhlig@github",
+			"dst":    ["tag:appliance"],
+			"accept": [],
+			"check":  [],
+			"deny":   ["fpuhlig", "suhlig", "aishe", "root"]
+		},
+		{
+			"src":    "jfuhlig@github",
+			"dst":    ["tag:server"],
+			"accept": [],
+			"check":  [],
+			"deny":   ["fpuhlig", "suhlig", "aishe", "root"]
+		},
+		{
+			"src":    "jfuhlig@github",
+			"dst":    ["tag:shared-felix"],
+			"accept": [],
+			"check":  [],
+			"deny":   ["fpuhlig", "suhlig", "aishe", "root"]
 		},
 		{
 			"src":    "tag:deployer",

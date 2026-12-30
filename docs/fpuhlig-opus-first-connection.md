@@ -1,8 +1,8 @@
 # First connection to `opus` as `fpuhlig`
 
-No server password or new SSH key is needed: your Tailscale admin identity is allowed to connect as `fpuhlig`, and your public GitHub keys (`https://github.com/fpuhlig.keys`) are authorized for key-based SSH too.
+No server password or new SSH key is needed: your Tailscale identity (`fpuhlig@github`) is allowed to connect as `fpuhlig` on `opus`, and your public GitHub keys (`https://github.com/fpuhlig.keys`) are authorized for key-based SSH too.
 
-1. Check that Tailscale is connected to the `uhlig-it` tailnet with your admin identity:
+1. Check that Tailscale is connected with your `fpuhlig@github` identity:
 
    ```sh
    tailscale status

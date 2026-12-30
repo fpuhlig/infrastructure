@@ -288,12 +288,21 @@ On 2026-12-20 the CI identity was separated from the human admin account: `tag:c
 
 ## `fpuhlig` admin account on `opus` (2026-12-27)
 
-`opus` gets a second interactive admin account, `fpuhlig` (Felix Paul Uhlig), alongside `suhlig`. `ansible_user` for `opus` stays `suhlig`, and no other host gets the account. `fpuhlig` is already a Tailscale admin in the `uhlig-it` tailnet, so the existing admin-to-`tag:server` SSH rule admits him as `autogroup:nonroot` and the policy needs no change.
+`opus` gets a second interactive admin account, `fpuhlig` (Felix Paul Uhlig), alongside `suhlig`. `ansible_user` for `opus` stays `suhlig`, and no other host gets the account. Tailscale SSH access for `fpuhlig@github` is scoped by `tag:shared-felix` on `opus` (see the 2026-12-30 section below); he is not admitted on other servers.
 
 - `uhlig-it/infrastructure` provisions the account with the shared `suhlig.foundation.admin_user` role in `playbooks/machines/opus.yml`, placed after `geerlingguy.docker` so the `docker` group exists when the user is created. The account has GECOS `Felix Paul Uhlig`, `/usr/bin/zsh`, groups `sudo` and `docker`, a locked password (`password_lock: true`), passwordless sudo via `/etc/sudoers.d/fpuhlig` (mode 0440, validated with `visudo -cf`), and his public GitHub keys from `https://github.com/fpuhlig.keys` in `/home/fpuhlig/.ssh/authorized_keys`. It gets no `suhlig/dotfiles` bootstrap.
-- He can log in with Tailscale SSH as `fpuhlig` under his Tailscale admin identity, or with key-based SSH using his GitHub key, then run `sudo -n true`. If he prefers password SSH, he can set a password on the host later.
+- He can log in with Tailscale SSH as `fpuhlig` under his `fpuhlig@github` identity, or with key-based SSH using his GitHub key, then run `sudo -n true`. If he prefers password SSH, he can set a password on the host later.
 - The shared role replaces `nowak-reisen/infrastructure`'s local `admin_user` role; `neon`'s `aishe` account keeps the same behavior through `suhlig.foundation.admin_user`.
 - Verify with `ssh -o User=fpuhlig opus 'id && sudo -n true'` from `fpuhlig`'s identity, and from `suhlig`'s identity inspect `getent passwd fpuhlig`, `passwd -S fpuhlig`, `id fpuhlig`, `sudo -l -U fpuhlig`, and `/etc/sudoers.d/fpuhlig`.
+
+## `fpuhlig` SSH scope on `opus` (2026-12-30)
+
+Tailscale SSH for Felix is scoped to `opus` only. `opus` carries `tag:shared-felix`; the policy admits `fpuhlig@github` as `fpuhlig` on that tag and nowhere else. The admin SSH rules no longer use `autogroup:admin`/`autogroup:nonroot`; they name `suhlig@github` and the explicit OS users `suhlig` and `aishe`, so being a tailnet admin or member grants no other SSH access.
+
+- `playbooks/fleet/files/tailscale-policy.hujson`: declares `tag:shared-felix`, adds the `fpuhlig@github` rule on `tag:shared-felix`, and narrows the `tag:server`/`tag:appliance` admin rules to `suhlig@github` with explicit `users`.
+- `inventory/host_vars/opus/main.yml`: adds `tag:shared-felix` to `tailscale_tags`.
+- Apply in order: `ansible-playbook playbooks/fleet/tailscale_policy.yml` (dry run with `-e tailscale_api_check=true`), then `ansible-playbook playbooks/fleet/tailscale_tags.yml` (dry run first). Policy first so `tagOwners` includes `tag:shared-felix` before the tag is applied.
+- `sshTests` assert `suhlig@github` accepts `suhlig`/`aishe` on `tag:server`, `fpuhlig@github` accepts `fpuhlig` on `tag:shared-felix`, and neither `fpuhlig@github` nor `jfuhlig@github` gets `fpuhlig`/`suhlig`/`aishe`/`root` on other servers or appliances.
 
 ## Follow-ups
 
@@ -316,7 +325,11 @@ Completed 2026-12-25:
 
 Completed 2026-12-27:
 
-- [x] Added the shared `suhlig.foundation.admin_user` role, provisioned `fpuhlig` on `opus` (zsh, `sudo` and `docker`, locked password, passwordless sudo, GitHub SSH keys), and migrated `neon`/`aishe` to the shared role. Tailscale policy and `ansible_user` stayed unchanged.
+- [x] Added the shared `suhlig.foundation.admin_user` role, provisioned `fpuhlig` on `opus` (zsh, `sudo` and `docker`, locked password, passwordless sudo, GitHub SSH keys), and migrated `neon`/`aishe` to the shared role. Tailscale policy and `ansible_user` stayed unchanged at the time; see 2026-12-30.
+
+Completed 2026-12-30:
+
+- [x] Added `tag:shared-felix` to `opus`, scoped `fpuhlig@github` to `fpuhlig` on that tag, and narrowed the admin SSH rules to explicit `suhlig@github` users (`suhlig`, `aishe`) with `sshTests`.
 
 Remaining:
 

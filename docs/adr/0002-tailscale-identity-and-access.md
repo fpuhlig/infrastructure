@@ -1,6 +1,6 @@
 # ADR 0002: Tailscale identity, tags, and CI access
 
-Status: Accepted, 2026-12-05. The rollout procedure lives in [`docs/tailscale-identity-migration.md`](../tailscale-identity-migration.md). Amendment (2026-12-20): the ephemeral deploy tag was renamed `tag:ci` → `tag:deployer`, and CI now logs in as the dedicated `ci-deploy` OS user instead of `suhlig`; see §7. Amendment (2026-12-25): `aishe` is the SSH admin user for all nowak- and speisehof-related work, and `neon`'s interactive and Ansible admin account is now `aishe`, with `suhlig` remaining on `neon` as break-glass. The admin-to-`tag:server` `ssh` rule keeps `autogroup:nonroot` for `suhlig` and lists `aishe` explicitly, and `sshTests` assert both logins. `neon` stays in the `uhlig-it` tailnet for now, so the workstation identity is still `suhlig@github`; the long-term target is a tailnet owned by `aishe`; see §7. Amendment (2026-12-27): `fpuhlig` (Felix Paul Uhlig) is a second interactive admin OS account on `opus`, provisioned by the shared `suhlig.foundation.admin_user` role from his GitHub SSH keys with passwordless sudo and the `sudo`/`docker` groups; `opus` keeps `ansible_user: suhlig` and the existing admin-to-`tag:server` rule admits him as `autogroup:nonroot` without a policy change.
+Status: Accepted, 2026-12-05. The rollout procedure lives in [`docs/tailscale-identity-migration.md`](../tailscale-identity-migration.md). Amendment (2026-12-20): the ephemeral deploy tag was renamed `tag:ci` → `tag:deployer`, and CI now logs in as the dedicated `ci-deploy` OS user instead of `suhlig`; see §7. Amendment (2026-12-25): `aishe` is the SSH admin user for all nowak- and speisehof-related work, and `neon`'s interactive and Ansible admin account is now `aishe`, with `suhlig` remaining on `neon` as break-glass. The admin-to-`tag:server` `ssh` rule at the time kept `autogroup:nonroot` and listed `aishe` explicitly, with `sshTests` asserting both logins; the 2026-12-30 amendment replaces that with explicit `users`. `neon` stays in the `uhlig-it` tailnet for now, so the workstation identity is still `suhlig@github`; the long-term target is a tailnet owned by `aishe`; see §7. Amendment (2026-12-27): `fpuhlig` (Felix Paul Uhlig) is a second interactive admin OS account on `opus`, provisioned by the shared `suhlig.foundation.admin_user` role from his GitHub SSH keys with passwordless sudo and the `sudo`/`docker` groups; `opus` keeps `ansible_user: suhlig`; his Tailscale SSH access is scoped by the 2026-12-30 amendment. Amendment (2026-12-30): `fpuhlig@github` is admitted as `fpuhlig` only on `opus` via `tag:shared-felix`; the admin SSH rules name `suhlig@github` with explicit `users` (`suhlig`, `aishe`) instead of `autogroup:nonroot`, so no other member or admin login is admitted by those rules.
 
 ## 1. Context
 
@@ -40,6 +40,7 @@ Tag service devices by **nature**, add **role** tags where a rule needs them, an
 | `tag:appliance` | Fixed-purpose device managed as a unit | `pascal`, `hansahaus`, `fortcarsta`, `wordclock`, `ha-kiosk` |
 | `tag:subnet-router` | Role: advertises a subnet route | `opus`, `shop` |
 | `tag:exit-node` | Role: advertises itself as an exit node | `opus` |
+| `tag:shared-felix` | Role: scopes `fpuhlig@github` SSH to `fpuhlig` on `opus` | `opus` |
 | `tag:ci` | Ephemeral CI deploy runner; source-only, never a destination | CI runners |
 
 Personal devices remain user-owned and untagged: `lima`, `tape`, `iPhone-Steffen`, `iPad-mini-6`. `iPhone181` belongs to another user and `Home-Server` carries `tag:dhbw`; neither is ours to tag.
@@ -53,7 +54,7 @@ Personal devices remain user-owned and untagged: `lima`, `tape`, `iPhone-Steffen
 
 ### SSH users
 
-- Admin rules keep `autogroup:nonroot` and `root`. `suhlig` is covered as a nonroot user; `root` remains for the Hetzner hosts until they are standardized.
+- The `tag:server` admin rule names `suhlig@github` and the explicit OS users `suhlig` and `aishe`; `autogroup:nonroot` is not used on tag destinations because it admits any non-root account. `fpuhlig@github` may log in only as `fpuhlig` on `tag:shared-felix` (`opus`). `root` remains in the server-to-server rule for break-glass.
 - CI to `tag:server` allows `root` and `suhlig` temporarily: `root` for `neon`/`soda`, `suhlig` for `shop`. The target is `suhlig` everywhere; drop `root` after the migration.
 - Appliance rules are future-facing: no appliance runs Tailscale SSH today. The admin rule allows `suhlig` and `pi`; the CI rule allows `suhlig`. This covers `ha-kiosk`'s `pi` account until it is migrated and keeps CI off `pi`.
 
@@ -149,7 +150,11 @@ Completed 2026-12-25:
 
 Completed 2026-12-27:
 
-- [x] **`fpuhlig` on `opus`:** added the shared `suhlig.foundation.admin_user` role, provisioned `fpuhlig` on `opus` (zsh, `sudo` and `docker`, locked password, passwordless sudo, GitHub SSH keys), and migrated `neon`'s `aishe` account to the same role. No Tailscale policy or `ansible_user` change.
+- [x] **`fpuhlig` on `opus`:** added the shared `suhlig.foundation.admin_user` role, provisioned `fpuhlig` on `opus` (zsh, `sudo` and `docker`, locked password, passwordless sudo, GitHub SSH keys), and migrated `neon`'s `aishe` account to the same role. No Tailscale policy or `ansible_user` change at the time; see 2026-12-30.
+
+Completed 2026-12-30:
+
+- [x] **`fpuhlig` SSH scope:** added `tag:shared-felix` to `opus` and to `tagOwners`; the admin SSH rules now name `suhlig@github` with explicit `users` (`suhlig`, `aishe`) instead of `autogroup:nonroot`, and `fpuhlig@github` may log in only as `fpuhlig` on `tag:shared-felix`. `sshTests` assert the matrix.
 
 Remaining:
 
