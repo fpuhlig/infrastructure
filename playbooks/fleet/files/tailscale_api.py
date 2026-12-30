@@ -6,6 +6,8 @@ Commands:
   apply-policy --policy FILE [--tailnet -] [--check]
   apply-tags   --host NAME --tags tag:a,tag:b [--tailnet -] [--check]
   ensure-routes --host NAME --routes 192.168.1.0/24 [--tailnet -] [--check]
+  apply-dns    --nameservers 100.102.100.41 [--magic-dns true|false]
+               [--override-local-dns true|false] [--tailnet -] [--check]
 
 The API token is read from TAILSCALE_API_TOKEN. Set TAILSCALE_API_CHECK=1 or
 pass --check for a dry run. Only the standard library is used; the script runs
@@ -128,6 +130,15 @@ def parse_list(value: str) -> list[str]:
     return sorted({item.strip() for item in value.split(",") if item.strip()})
 
 
+def parse_bool(value: str) -> bool:
+    normalized = value.strip().lower()
+    if normalized in {"1", "true", "yes", "on"}:
+        return True
+    if normalized in {"0", "false", "no", "off"}:
+        return False
+    raise argparse.ArgumentTypeError(f"invalid boolean value: {value!r}")
+
+
 def command_validate(args: argparse.Namespace) -> None:
     with open(args.policy, encoding="utf-8") as handle:
         parse_hujson(handle.read())
@@ -226,6 +237,52 @@ def command_ensure_routes(args: argparse.Namespace) -> None:
     print("changed")
 
 
+def command_apply_dns(args: argparse.Namespace) -> None:
+    desired_dns = parse_list(args.nameservers)
+    if not desired_dns:
+        sys.exit("--nameservers must not be empty")
+
+    changes: list[tuple[str, dict]] = []
+
+    nameservers_path = f"/tailnet/{args.tailnet}/dns/nameservers"
+    body, _ = api_request("GET", nameservers_path)
+    current_dns = json.loads(body).get("dns") or []
+    if sorted(current_dns) != desired_dns:
+        changes.append((nameservers_path, {"dns": desired_dns}))
+
+    preferences: dict[str, bool] = {}
+    if args.magic_dns is not None:
+        preferences["magicDNS"] = args.magic_dns
+    if args.override_local_dns is not None:
+        preferences["overrideLocalDNS"] = args.override_local_dns
+    if preferences:
+        preferences_path = f"/tailnet/{args.tailnet}/dns/preferences"
+        body, _ = api_request("GET", preferences_path)
+        current_preferences = json.loads(body)
+        changed_preferences = any(
+            bool(current_preferences.get(key, False)) != value
+            for key, value in preferences.items()
+        )
+        if changed_preferences:
+            changes.append((preferences_path, preferences))
+
+    if not changes:
+        print("unchanged")
+        return
+    if is_check(args):
+        print("would-change")
+        return
+
+    for path, payload in changes:
+        api_request(
+            "POST",
+            path,
+            body=json.dumps(payload),
+            content_type="application/json",
+        )
+    print("changed")
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -258,6 +315,16 @@ def build_parser() -> argparse.ArgumentParser:
     routes.add_argument("--tailnet", default="-")
     routes.add_argument("--check", action="store_true")
     routes.set_defaults(func=command_ensure_routes)
+
+    dns = subparsers.add_parser(
+        "apply-dns", help="set tailnet DNS nameservers and preferences"
+    )
+    dns.add_argument("--nameservers", required=True)
+    dns.add_argument("--magic-dns", type=parse_bool, default=None)
+    dns.add_argument("--override-local-dns", type=parse_bool, default=None)
+    dns.add_argument("--tailnet", default="-")
+    dns.add_argument("--check", action="store_true")
+    dns.set_defaults(func=command_apply_dns)
 
     return parser
 

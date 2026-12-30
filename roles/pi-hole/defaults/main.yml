@@ -1,0 +1,15 @@
+---
+# Pi-hole's upstream resolvers. FTLCONF array values are semicolon-delimited.
+# The Speedport and tailnet point at Pi-hole; these are the public resolvers
+# Pi-hole forwards allowed queries to.
+pi_hole_dns_upstreams:
+  - 9.9.9.9
+  - 149.112.112.112
+  - "2620:fe::fe"
+  - "2620:fe::9"
+
+# FTL listening mode. ALL is required with Docker's default bridge network.
+pi_hole_dns_listening_mode: ALL
+
+# The Speedport is the home LAN's only DHCP server; keep Pi-hole's DHCP off.
+pi_hole_dhcp_active: false

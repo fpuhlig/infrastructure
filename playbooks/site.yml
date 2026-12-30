@@ -10,6 +10,7 @@
 - import_playbook: fleet/tailscale_ssh.yml
 - import_playbook: fleet/tailscale_policy.yml
 - import_playbook: fleet/tailscale_tags.yml
+- import_playbook: fleet/tailscale_dns.yml
 - import_playbook: fleet/metrics.yml
 
 - import_playbook: machines/pi5.yml

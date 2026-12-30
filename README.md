@@ -29,7 +29,7 @@ This repo is public, so the workflow can check it out from the calling repo with
 - `inventory/hosts.yml` — the single source of truth for machines and groups.
 - `inventory/group_vars/`, `inventory/host_vars/` — variables, including the one vault.
 - `playbooks/machines/` — host provisioning, one file per host or machine group.
-- `playbooks/fleet/` — cross-host concerns (`tailscale`, `tailscale_policy`, `tailscale_tags`, `metrics`).
+- `playbooks/fleet/` — cross-host concerns (`tailscale`, `tailscale_policy`, `tailscale_tags`, `tailscale_dns`, `metrics`).
 - `playbooks/services/` — application deployments, one file per service.
 - `playbooks/site.yml` — runs everything.
 - `roles/` — host-specific roles that are not shared library.
@@ -48,13 +48,15 @@ $ ansible-playbook playbooks/services/kehrkraft.yml
 
 ## Tailscale identity
 
-Device tags, the tailnet policy, and enabled subnet routes are declared in this repo and applied through the Tailscale API. The policy file is `playbooks/fleet/files/tailscale-policy.hujson`; host tags, routes, and `tailscale_run_ssh` live in `inventory/host_vars/*`. Tailscale SSH server state is converged by `playbooks/fleet/tailscale_ssh.yml` with `tailscale set --ssh`, which leaves routes and accept-routes untouched.
+Device tags, the tailnet policy, and enabled subnet routes are declared in this repo and applied through the Tailscale API. The policy file is `playbooks/fleet/files/tailscale-policy.hujson`; host tags, routes, and `tailscale_run_ssh` live in `inventory/host_vars/*`. Tailnet DNS nameservers and preferences (`tailscale_dns_nameservers`, `tailscale_dns_magicdns`, `tailscale_dns_override_local_dns` in `inventory/group_vars/all/main.yml`) are applied by `playbooks/fleet/tailscale_dns.yml`. Tailscale SSH server state is converged by `playbooks/fleet/tailscale_ssh.yml` with `tailscale set --ssh`, which leaves routes and accept-routes untouched.
 
 ```command
 $ ansible-playbook playbooks/fleet/tailscale_policy.yml -e tailscale_api_check=true
 $ ansible-playbook playbooks/fleet/tailscale_policy.yml
 $ ansible-playbook playbooks/fleet/tailscale_tags.yml -e tailscale_api_check=true
 $ ansible-playbook playbooks/fleet/tailscale_tags.yml
+$ ansible-playbook playbooks/fleet/tailscale_dns.yml -e tailscale_api_check=true
+$ ansible-playbook playbooks/fleet/tailscale_dns.yml
 ```
 
 The API token is the `vault_tailscale_api_token` secret. See [`docs/adr/0002-tailscale-identity-and-access.md`](docs/adr/0002-tailscale-identity-and-access.md) and [`docs/tailscale-identity-migration.md`](docs/tailscale-identity-migration.md).

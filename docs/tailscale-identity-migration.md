@@ -16,6 +16,7 @@ Status: applied on 2026-12-05 (policy applied, `shop` tagged and verified, then 
 | Policy validation (HuJSON and `sshTests`) | `tailscale_api.py validate` in `tailscale_policy.yml`; Tailscale validates `sshTests` when the policy is applied |
 | Device tags (`tailscale_tags` host_vars) | `playbooks/fleet/tailscale_tags.yml` |
 | Enabled subnet routes and exit node (`tailscale_routes`, `tailscale_exit_node` host_vars) | `playbooks/fleet/tailscale_tags.yml` |
+| Tailnet DNS nameservers and preferences (`tailscale_dns_nameservers`, `tailscale_dns_magicdns`, `tailscale_dns_override_local_dns` in `inventory/group_vars/all/main.yml`) | `playbooks/fleet/tailscale_dns.yml` |
 | Tailscale SSH enablement (`RunSSH`, `tailscale_run_ssh` host_vars) | `playbooks/fleet/tailscale_ssh.yml` (`tailscale set --ssh`, leaving routes and accept-routes untouched) |
 | `pascal`'s `svc:octoprint` re-publish | `playbooks/fleet/tailscale.yml --limit pascal --tags service` |
 | Idempotency | `playbooks/fleet/files/tailscale_api.py` compares desired/current and prints `changed`/`unchanged` |
@@ -27,6 +28,8 @@ The helper uses the Tailscale API:
 - `GET/POST /api/v2/tailnet/{tailnet}/acl`
 - `POST /api/v2/device/{deviceID}/tags`
 - `GET/POST /api/v2/device/{deviceID}/routes`
+- `GET/POST /api/v2/tailnet/{tailnet}/dns/nameservers`
+- `GET/POST /api/v2/tailnet/{tailnet}/dns/preferences`
 
 The policy file is the source of truth. Any manual edit in the admin console is overwritten by the next run.
 
@@ -67,6 +70,7 @@ Everything else is idempotent playbook work.
 
 - Policy: `playbooks/fleet/files/tailscale-policy.hujson`, including the `sshTests` assertions.
 - Tags/routes/exit node: `inventory/host_vars/*` (`tailscale_tags`, `tailscale_routes`, `tailscale_exit_node`).
+- Tailnet DNS: `inventory/group_vars/all/main.yml` (`tailscale_dns_nameservers`, `tailscale_dns_magicdns`, `tailscale_dns_override_local_dns`), enforced by `playbooks/fleet/tailscale_dns.yml`.
 - SSH enablement: `inventory/host_vars/*` (`tailscale_run_ssh`, default `false` in `inventory/group_vars/all/main.yml`), enforced by `playbooks/fleet/tailscale_ssh.yml`.
 - The token lives in the vault; it is never logged.
 
@@ -80,6 +84,8 @@ $ ansible-playbook playbooks/fleet/tailscale_policy.yml -e tailscale_api_check=t
 $ ansible-playbook playbooks/fleet/tailscale_tags.yml \
     -e tailscale_api_check=true \
     -e '{"tailscale_tag_targets": ["pi5", "wordclock", "ha-kiosk", "hansahaus", "fortcarsta"]}'
+
+$ ansible-playbook playbooks/fleet/tailscale_dns.yml -e tailscale_api_check=true
 ```
 
 Expected: `unchanged`/`would-change` from the helper, no changes on the hosts. If the policy reports `would-change`, review the diff before continuing; the first apply will overwrite the current policy.

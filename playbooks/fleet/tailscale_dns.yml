@@ -1,0 +1,43 @@
+---
+# Applies tailnet-wide DNS nameservers and preferences through the Tailscale
+# API. The variables in inventory/group_vars/all/main.yml are the source of
+# truth: manual edits in the admin console are overwritten by the next run.
+# Requires vault_tailscale_api_token.
+- name: Apply tailnet DNS configuration
+  hosts: localhost
+  gather_facts: false
+  vars:
+    tailscale_api_helper: "{{ playbook_dir }}/files/tailscale_api.py"
+    # Set to true for a dry run: ansible-playbook ... -e tailscale_api_check=true
+    tailscale_api_check: false
+  tasks:
+    - name: The Tailscale API token is configured
+      ansible.builtin.assert:
+        that:
+          - vault_tailscale_api_token is defined
+          - vault_tailscale_api_token | default('') | length > 0
+        fail_msg: >-
+          Set vault_tailscale_api_token in inventory/group_vars/all/secrets.yml.
+          See docs/tailscale-identity-migration.md.
+      tags: [tailscale, dns]
+
+    - name: Apply tailnet DNS nameservers and preferences (idempotent)
+      ansible.builtin.command:
+        argv:
+          - python3
+          - "{{ tailscale_api_helper }}"
+          - apply-dns
+          - --nameservers
+          - "{{ tailscale_dns_nameservers | join(',') }}"
+          - --magic-dns
+          - "{{ tailscale_dns_magicdns | bool | ternary('true', 'false') }}"
+          - --override-local-dns
+          - "{{ tailscale_dns_override_local_dns | bool | ternary('true', 'false') }}"
+          - --tailnet
+          - "{{ tailscale_tailnet | default('-') }}"
+      environment:
+        TAILSCALE_API_TOKEN: "{{ vault_tailscale_api_token }}"
+        TAILSCALE_API_CHECK: "{{ '1' if tailscale_api_check | bool else '0' }}"
+      register: tailscale_dns_result
+      changed_when: "tailscale_dns_result.stdout | trim == 'changed'"
+      tags: [tailscale, dns]

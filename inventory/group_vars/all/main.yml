@@ -22,6 +22,15 @@ tailscale_run_ssh: false
 # the API token.
 tailscale_tailnet: "-"
 
+# Desired tailnet DNS settings, applied by playbooks/fleet/tailscale_dns.yml.
+# Keep only the Pi-hole on opus: Tailscale queries multiple global nameservers
+# in parallel and uses the quickest reply, so a public resolver alongside it
+# would bypass blocking. MagicDNS remains enabled for tailnet names.
+tailscale_dns_nameservers:
+  - "100.102.100.41"
+tailscale_dns_magicdns: true
+tailscale_dns_override_local_dns: false
+
 # Tailscale API token age. Tailscale caps API tokens at 90 days. Record the
 # creation date here when you rotate; the weekly token-reminder workflow reads
 # it and opens an issue before expiry.
